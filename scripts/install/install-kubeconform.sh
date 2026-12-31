@@ -42,14 +42,16 @@ curl \
   --output "$tmp/CHECKSUMS" \
   "${release_url}/CHECKSUMS"
 
-checksum_line=$(grep " ${archive}$" "$tmp/CHECKSUMS" || true)
+mapfile -t checksum_entries < <(
+  awk -v archive="$archive" '$2 == archive { print $1 }' "$tmp/CHECKSUMS"
+)
 
-if [[ -z "$checksum_line" ]]; then
-  echo "[ERROR] Missing checksum entry for ${archive} in upstream CHECKSUMS." >&2
+if (( ${#checksum_entries[@]} != 1 )); then
+  echo "[ERROR] Expected exactly one checksum entry for ${archive} in upstream CHECKSUMS." >&2
   exit 1
 fi
 
-upstream_checksum=$(awk '{print $1}' <<<"$checksum_line")
+upstream_checksum=${checksum_entries[0]}
 
 if [[ "$upstream_checksum" != "$KUBECONFORM_LINUX_AMD64_SHA256" ]]; then
   echo "[ERROR] Upstream CHECKSUMS entry for ${archive} does not match the pinned official checksum." >&2
@@ -83,8 +85,13 @@ esac
 tar -xzf "$tmp/$archive" -C "$tmp" "$binary_member"
 binary_path="$tmp/$binary_member"
 
-if [[ ! -f "$binary_path" ]]; then
-  echo "[ERROR] kubeconform binary not found after extracting ${archive}." >&2
+if [[ -L "$binary_path" || ! -f "$binary_path" ]]; then
+  echo "[ERROR] Expected a regular non-symlink kubeconform binary in ${archive}." >&2
+  exit 1
+fi
+
+if [[ $(stat -c %h -- "$binary_path") != 1 ]]; then
+  echo "[ERROR] Refusing hard-linked kubeconform binary in ${archive}." >&2
   exit 1
 fi
 

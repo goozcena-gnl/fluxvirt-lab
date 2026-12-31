@@ -65,15 +65,27 @@ node-label:
 protect-kernel-defaults: false
 EOF
 
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
-install_script="$tmp/install-k3s.sh"
-cp "$repo_root/$K3S_INSTALL_SCRIPT_PATH" "$install_script"
-chmod 0755 "$install_script"
-printf '%s  %s\n' \
+root_tmp=$(sudo mktemp -d /tmp/fluxvirt-k3s.XXXXXXXXXX)
+install_script="$root_tmp/install-k3s.sh"
+cleanup_installer() {
+  local status=$?
+  if ! sudo rm -f -- "$install_script"; then
+    printf '[WARN] Failed to remove K3s staging path: %s\n' "$install_script" >&2 || :
+  fi
+  if ! sudo rmdir -- "$root_tmp"; then
+    printf '[WARN] Failed to remove K3s staging path: %s\n' "$root_tmp" >&2 || :
+  fi
+  exit "$status"
+}
+trap cleanup_installer EXIT
+sudo install -m 0700 -- "$repo_root/$K3S_INSTALL_SCRIPT_PATH" "$install_script"
+if ! printf '%s  %s\n' \
   "$K3S_INSTALL_SCRIPT_SHA256" \
   "$install_script" |
-  sha256sum --check --status
+  sudo sha256sum --check --status; then
+  echo "[ERROR] Pinned K3s installer checksum mismatch in root-owned staging." >&2
+  exit 1
+fi
 sudo env INSTALL_K3S_VERSION="$K3S_VERSION" INSTALL_K3S_EXEC="server" "$install_script"
 
 mkdir -p "$HOME/.kube"

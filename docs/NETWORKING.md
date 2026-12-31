@@ -36,20 +36,31 @@ KubeVirt uses pod-network masquerade for the first VM. The Service selects the V
 
 ## Optional host-only adapter
 
-Add a second host-only adapter only in the intermediate phase when direct host-to-Ubuntu addressing is useful. Do not use bridged networking as the MVP default because Wi-Fi drivers, VPN clients, and managed networks can constrain it.
+A second host-only adapter can provide direct host-to-Ubuntu addressing, but
+leaves the NAT-only boundary described below. Do not add one without separate
+NodePort controls and verification. Bridged networking has the same exposure
+concern and is not the MVP default.
 
 ## Firewall
 
-The Ubuntu baseline permits SSH, the Kubernetes API, and NodePort
-traffic from the VirtualBox NAT subnet `10.0.2.0/24`. Review the
-detected interface and source addresses before tightening these rules
-further.
+The Ubuntu baseline allows OpenSSH through UFW and adds input rules for the
+Kubernetes API and NodePort traffic from the VirtualBox NAT subnet
+`10.0.2.0/24`. These input rules do not establish a restriction on traffic
+forwarded to pods by kube-proxy.
 
 Treat the KubeVirt guest SSH and HTTP NodePorts as lab-only entry points.
 The expected control boundary is:
 
 - Windows loopback forwards managed by VirtualBox NAT;
-- Ubuntu UFW rules restricted to `10.0.2.0/24`;
-- no direct exposure of ports `30022` or `30080` to the home LAN or WAN.
+- no additional host-only, bridged, or other adapter that makes the NodePorts
+  reachable outside that NAT boundary;
+- no direct exposure of ports `30022`, `30080`, or `30081` to the home LAN
+  or WAN.
+
+An additional interface can make NodePorts reachable even when the UFW input
+rules appear restricted. Check all existing adapters, forwards and applicable
+forwarding controls before using the lab; NAT configuration alone is not proof
+that an existing VM has no other interfaces. Any restriction beyond the
+NAT-only boundary requires separate enforcement and runtime verification.
 
 MetalLB is intentionally excluded from the MVP because NAT forwarding plus NodePort already proves end-to-end connectivity with less address-management risk.

@@ -20,6 +20,22 @@ env:
   GITLEAKS_VERSION: 8.30.1
 
 jobs:
+  bootstrap-static-tests:
+    name: Bootstrap static tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run bootstrap static tests
+        run: python3 -B tests/test_bootstrap_static.py -v
+
   validate:
     name: Static validation
     runs-on: ubuntu-24.04

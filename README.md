@@ -134,8 +134,9 @@ ssh \
 ```
 
 The private SSH key is generated outside the repository and must never
-be committed. The `devops` guest account is intentionally key-only and
-non-sudo.
+be committed. Newly initialized guest disks configure `devops` as key-only and
+non-sudo. Existing disks require the separate
+[manual privilege migration](docs/SECURITY.md#manual-migration-of-existing-guest-privileges).
 
 ## Reproduce the lab
 

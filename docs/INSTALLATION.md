@@ -104,4 +104,5 @@ KubeVirt VM SSH:  ssh -p 30022 devops@127.0.0.1
 
 These endpoints become valid only after the corresponding readiness and
 connectivity tests pass. Keep the guest SSH key outside the repository;
-the `devops` account is intentionally key-only and non-sudo.
+newly initialized disks configure `devops` as key-only and non-sudo. Existing
+disks require the [manual privilege migration](SECURITY.md#manual-migration-of-existing-guest-privileges).

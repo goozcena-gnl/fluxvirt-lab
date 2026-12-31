@@ -42,10 +42,36 @@ The container workload uses:
 
 The KubeVirt guest workload uses:
 
-- SSH public-key authentication only;
-- a non-sudo `devops` guest account;
-- lab-only NodePort exposure for HTTP and SSH through the outer Ubuntu
-  firewall boundary.
+- SSH public-key authentication only on newly initialized guest disks;
+- a non-sudo `devops` account on newly initialized guest disks;
+- lab-only NodePort exposure for HTTP and SSH under the NAT-only boundary
+  described in `docs/NETWORKING.md`.
+
+Updating cloud-init does not revoke privileges already present on a persistent
+guest disk. Existing guests must be assessed and migrated separately before
+claiming the same non-sudo posture.
+
+### Manual migration of existing guest privileges
+
+This is an operator procedure, not an automatic bootstrap or Flux migration.
+
+1. Make and verify a restorable backup of the guest disk using
+   `docs/BACKUP-RESTORE.md`. Preserve a separate administrative recovery
+   account or console and confirm it works before changing guest access.
+2. From that recovery access, inspect `devops` group membership and effective
+   sudo policy, including group grants and cloud-init-generated files under
+   `/etc/sudoers.d`. Identify the exact grants before changing anything.
+3. Remove `devops` from the sudo group if present. With `visudo`, remove its
+   cloud-init passwordless sudo grant and any other identified sudo grants;
+   do not delete unrelated entries. Validate the complete policy with
+   `visudo -c` before ending the recovery session.
+4. As `devops`, clear cached sudo credentials and verify that sudo access is
+   denied; inspect effective group membership and sudo policy again. If access
+   remains, stop and investigate all applicable grants rather than assuming
+   the migration succeeded.
+5. If validation or access fails, use the independent recovery access to
+   restore the previous policy or the verified backup. Record the result
+   without including credentials.
 
 ### Supply chain
 
@@ -77,9 +103,10 @@ Treat the following as distinct trust boundaries:
 made broadly writable.
 
 The VM HTTP and SSH NodePorts are intentionally retained for lab
-demonstration. They are acceptable only behind the documented VirtualBox
-NAT and Ubuntu firewall controls; widening that exposure requires a new
-security review.
+demonstration. They are acceptable only behind the documented NAT-only,
+loopback-forwarded VirtualBox boundary. UFW input rules alone do not prove
+that forwarded NodePort traffic is restricted; additional interfaces or
+exposure require separate controls and a new security review.
 
 ## Planned improvements
 
