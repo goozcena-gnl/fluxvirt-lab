@@ -65,10 +65,17 @@ This is an operator procedure, not an automatic bootstrap or Flux migration.
    cloud-init passwordless sudo grant and any other identified sudo grants;
    do not delete unrelated entries. Validate the complete policy with
    `visudo -c` before ending the recovery session.
-4. As `devops`, clear cached sudo credentials and verify that sudo access is
-   denied; inspect effective group membership and sudo policy again. If access
-   remains, stop and investigate all applicable grants rather than assuming
-   the migration succeeded.
+4. Keep the independent recovery session open. Coordinate a maintenance
+   window, then end all pre-migration `devops` sessions and check for
+   surviving processes with the previous group credentials. Account for
+   detached sessions and services before restarting or stopping them.
+   Do not assume that clearing the sudo cache refreshes group membership.
+   Start a fresh login as `devops` and check the groups of that session
+   with `id` (without a username). Clear cached sudo credentials and
+   verify that sudo access is denied. From the recovery account, confirm
+   the effective sudo policy for `devops`. A password prompt alone does
+   not prove denial. If old privileges remain or cannot be ruled out,
+   stop and investigate before declaring the migration complete.
 5. If validation or access fails, use the independent recovery access to
    restore the previous policy or the verified backup. Record the result
    without including credentials.
