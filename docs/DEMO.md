@@ -101,6 +101,10 @@ ssh \
   devops@"${node_ip}"
 ```
 
+Newly initialized disks configure the guest `devops` account as key-only and
+non-sudo. Existing disks require the
+[manual privilege migration](SECURITY.md#manual-migration-of-existing-guest-privileges).
+
 ## 7. Show GitOps ownership
 
 Open:
